@@ -2,3 +2,12 @@ docker/**/*.sh text eol=lf
 *.svg binary
 *.ipynb binary
 *.geojson binary
+
+# Heizen: not part of what the Apps Platform builds, and its source archive is size-limited
+RELEASING export-ignore
+docs export-ignore
+CHANGELOG export-ignore
+CHANGELOG.md export-ignore
+helm export-ignore
+RESOURCES export-ignore
+superset/examples/**/*.parquet export-ignore
