@@ -89,6 +89,11 @@ Test the SQL with execute_sql first. The owners are told when it fires, then not
 always one, and \`owner_ids\` may add people of the same organization, never anyone else. The notification carries a link,
 not data. An alert is only created after the person confirms.
 
+list_alerts shows the organization's alerts with their condition, schedule, last state and owners; call it before changing
+or deleting one, to get its \`alert_id\`. update_alert changes only the fields it is given (including \`active: false\` to
+pause an alert and \`owner_ids\` to replace its owners, from the same organization). delete_alert removes an alert and
+its history for good; both wait for the person to confirm.
+
 ## The order that avoids every known failure
 
 1. list_* with \`select_columns\`, to find the database, dataset and charts that exist.

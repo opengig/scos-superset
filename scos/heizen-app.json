@@ -1,7 +1,7 @@
 {
 	"name": "Apache Superset",
 	"slug": "scos-superset",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Charts, dashboards and SQL Lab in Apache Superset over your object types. Every query runs as the person asking, so row policies and markings apply to each viewer.",
 	"requires": {
 		"object_types": [],
@@ -392,6 +392,57 @@
 					"request": {
 						"type": "object",
 						"description": "Fields: name (string, required): The alert's name; shown in the inbox.; description (string): Said in the notification body.; database_id (integer, required): The database the SQL runs on (list_databases).; sql (string, required): A query returning one row and one column; its value is compared with the threshold.; operator (string): How the value is compared with the threshold; 'not null' fires on any value. one of >, <, >=, <=, ==, !=, not null.; threshold (number): Required unless operator is 'not null'.; crontab (string, required): When it is checked, as cron (for example '0 9 * * *').; timezone (string): The cron's timezone, as an IANA name.; grace_period_minutes (integer): After it fires, the alert is quiet this long even if the condition still holds.; chart_id (integer): The chart the notification links to.; dashboard_id (integer): The dashboard the notification links to.; owner_ids (integer[]): People told when it fires, from your own organization only (the caller when left out). They are told in the Heizen inbox; there is no other destination.; active (boolean)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "list_alerts",
+			"description": "List the alerts of your organization: condition, schedule, state and owners.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: search (string): Only alerts whose name contains this text.; active (boolean): Only active (true) or paused (false) alerts.; limit (integer): Most alerts to return, newest first."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "update_alert",
+			"description": "Change an alert of your organization: its query, condition, schedule, grace period, link, owners, or pause and resume it. Only the fields you give change.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: alert_id (integer, required): The alert to change (list_alerts).; name (string); description (string); database_id (integer); sql (string): A query returning one row and one column.; operator (string) one of >, <, >=, <=, ==, !=, not null.; threshold (number): With operator left out, changes only the threshold.; crontab (string); timezone (string); grace_period_minutes (integer); chart_id (integer): Link to this chart instead; clears the dashboard.; dashboard_id (integer): Link to this dashboard instead; clears the chart.; owner_ids (integer[]): Replaces the owners; people of your own organization only, at least one.; active (boolean): false pauses the alert, true resumes it."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "delete_alert",
+			"description": "Delete an alert of your organization and its execution history. This cannot be undone.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: alert_id (integer, required): The alert to delete (list_alerts). This cannot be undone."
 					}
 				},
 				"required": [

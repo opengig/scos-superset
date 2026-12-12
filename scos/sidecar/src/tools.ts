@@ -23,6 +23,9 @@ export const TOOLS: Record<string, { writes: boolean }> = {
 	add_chart_to_existing_dashboard: { writes: true },
 	create_virtual_dataset: { writes: true },
 	create_alert: { writes: true },
+	list_alerts: { writes: false },
+	update_alert: { writes: true },
+	delete_alert: { writes: true },
 	save_sql_query: { writes: true },
 	execute_sql: { writes: true },
 };

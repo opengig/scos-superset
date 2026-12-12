@@ -486,6 +486,9 @@ from superset.mcp_service.explore.tool import (  # noqa: F401, E402
 )
 from superset.mcp_service.report.tool import (  # noqa: F401, E402
     create_alert,
+    delete_alert,
+    list_alerts,
+    update_alert,
 )
 from superset.mcp_service.sql_lab.tool import (  # noqa: F401, E402
     execute_sql,

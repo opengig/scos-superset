@@ -61,3 +61,72 @@ class CreateAlertResponse(BaseModel):
     url: str | None = None
     owners: list[str] = Field(default_factory=list)
     error: str | None = None
+
+
+class AlertSummary(BaseModel):
+    alert_id: int
+    name: str
+    description: str | None = None
+    database_id: int | None = None
+    sql: str | None = None
+    operator: str | None = None
+    threshold: float | None = None
+    crontab: str
+    timezone: str
+    grace_period_minutes: int
+    chart_id: int | None = None
+    dashboard_id: int | None = None
+    active: bool
+    last_state: str | None = None
+    last_eval: str | None = None
+    owners: list[str] = Field(default_factory=list)
+
+
+class ListAlertsRequest(BaseModel):
+    search: str | None = Field(None, description="Only alerts whose name contains this text.")
+    active: bool | None = Field(None, description="Only active (true) or paused (false) alerts.")
+    limit: int = Field(50, ge=1, le=200, description="Most alerts to return, newest first.")
+
+
+class ListAlertsResponse(BaseModel):
+    alerts: list[AlertSummary] = Field(default_factory=list)
+    count: int = 0
+    error: str | None = None
+
+
+class UpdateAlertRequest(BaseModel):
+    alert_id: int = Field(..., description="The alert to change (list_alerts).")
+    name: str | None = Field(None, min_length=1, max_length=150)
+    description: str | None = None
+    database_id: int | None = None
+    sql: str | None = Field(None, description="A query returning one row and one column.")
+    operator: Literal[">", "<", ">=", "<=", "==", "!=", "not null"] | None = None
+    threshold: float | None = Field(None, description="With operator left out, changes only the threshold.")
+    crontab: str | None = None
+    timezone: str | None = None
+    grace_period_minutes: int | None = Field(None, ge=1)
+    chart_id: int | None = Field(None, description="Link to this chart instead; clears the dashboard.")
+    dashboard_id: int | None = Field(None, description="Link to this dashboard instead; clears the chart.")
+    owner_ids: list[int] | None = Field(
+        None,
+        description="Replaces the owners; people of your own organization only, at least one.",
+    )
+    active: bool | None = Field(None, description="false pauses the alert, true resumes it.")
+
+
+class UpdateAlertResponse(BaseModel):
+    alert_id: int | None = None
+    name: str | None = None
+    url: str | None = None
+    owners: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class DeleteAlertRequest(BaseModel):
+    alert_id: int = Field(..., description="The alert to delete (list_alerts). This cannot be undone.")
+
+
+class DeleteAlertResponse(BaseModel):
+    alert_id: int | None = None
+    deleted: bool = False
+    error: str | None = None

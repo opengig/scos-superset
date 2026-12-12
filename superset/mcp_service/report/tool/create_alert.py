@@ -17,10 +17,11 @@
 
 """MCP tool: create_alert
 
-Creates an alert that tells its owners in the Heizen inbox. The destination is not an input:
-with Heizen delivery on, the API refuses every other recipient type, so this tool fixes it.
+Creates an alert that tells its owners in the Heizen inbox.
+The destination is not an input:
+with Heizen delivery on, the API refuses every other recipient type,
+so this tool fixes it.
 """
-
 
 import logging
 
@@ -31,6 +32,7 @@ from superset_core.mcp.decorators import tool, ToolAnnotations
 from superset.heizen import delivery_enabled
 from superset.heizen.orgs import member_ids
 from superset.mcp_service.report.schemas import CreateAlertRequest, CreateAlertResponse
+from superset.mcp_service.report.tool._shared import reason
 from superset.mcp_service.utils.url_utils import get_superset_base_url
 
 logger = logging.getLogger(__name__)
@@ -40,6 +42,7 @@ logger = logging.getLogger(__name__)
     tags=["mutate"],
     class_permission_name="ReportSchedule",
     method_permission_name="write",
+    description="Create an alert that notifies its owners in the Heizen inbox.",
     annotations=ToolAnnotations(
         title="Create alert",
         readOnlyHint=False,
@@ -47,13 +50,6 @@ logger = logging.getLogger(__name__)
     ),
 )
 def create_alert(request: CreateAlertRequest, ctx: Context) -> CreateAlertResponse:
-    """Create an alert that notifies its owners in the Heizen inbox.
-
-    The SQL runs on a schedule as the alert's owner; when its value meets the condition the
-    owners get one notification linking to the chart or dashboard, then the alert stays quiet
-    for the grace period. The notification carries no data. Owners must be people of your own
-    organization; the caller is always one of them.
-    """
     from superset import db
     from superset.commands.exceptions import CommandException
     from superset.commands.report.create import CreateReportScheduleCommand
@@ -66,14 +62,18 @@ def create_alert(request: CreateAlertRequest, ctx: Context) -> CreateAlertRespon
     )
 
     if not delivery_enabled():
-        return CreateAlertResponse(error="Heizen delivery is not configured on this Superset.")
+        return CreateAlertResponse(
+            error="Heizen delivery is not configured on this Superset."
+        )
 
     if (request.chart_id is None) == (request.dashboard_id is None):
         return CreateAlertResponse(
             error="Give exactly one of chart_id and dashboard_id: the notification links to it."
         )
     if request.operator != "not null" and request.threshold is None:
-        return CreateAlertResponse(error="threshold is required unless operator is 'not null'.")
+        return CreateAlertResponse(
+            error="threshold is required unless operator is 'not null'."
+        )
 
     wanted = list(dict.fromkeys([g.user.id, *(request.owner_ids or [])]))
     allowed = member_ids(g.user, wanted)
@@ -84,11 +84,17 @@ def create_alert(request: CreateAlertRequest, ctx: Context) -> CreateAlertRespon
         )
 
     validator = (
-        {"validator_type": ReportScheduleValidatorType.NOT_NULL, "validator_config_json": {}}
+        {
+            "validator_type": ReportScheduleValidatorType.NOT_NULL,
+            "validator_config_json": {},
+        }
         if request.operator == "not null"
         else {
             "validator_type": ReportScheduleValidatorType.OPERATOR,
-            "validator_config_json": {"op": request.operator, "threshold": request.threshold},
+            "validator_config_json": {
+                "op": request.operator,
+                "threshold": request.threshold,
+            },
         }
     )
     data = {
@@ -106,22 +112,19 @@ def create_alert(request: CreateAlertRequest, ctx: Context) -> CreateAlertRespon
         "active": request.active,
         "creation_method": ReportCreationMethod.ALERTS_REPORTS,
         "report_format": ReportDataFormat.PNG,
-        "recipients": [{"type": ReportRecipientType.HEIZEN, "recipient_config_json": {}}],
+        "recipients": [
+            {"type": ReportRecipientType.HEIZEN, "recipient_config_json": {}}
+        ],
         **validator,
     }
     try:
         alert = CreateReportScheduleCommand(data).run()
     except CommandException as ex:
         db.session.rollback()
-        return CreateAlertResponse(error=_reason(ex))
+        return CreateAlertResponse(error=reason(ex))
     return CreateAlertResponse(
         alert_id=alert.id,
         name=alert.name,
         url=f"{get_superset_base_url()}/alert/list/",
         owners=[owner.username for owner in alert.owners],
     )
-
-
-def _reason(ex: Exception) -> str:
-    messages = getattr(ex, "normalized_messages", None)
-    return str(messages() if callable(messages) else ex) or "The alert could not be created."

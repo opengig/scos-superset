@@ -16,5 +16,8 @@
 # under the License.
 
 from .create_alert import create_alert
+from .delete_alert import delete_alert
+from .list_alerts import list_alerts
+from .update_alert import update_alert
 
-__all__ = ["create_alert"]
+__all__ = ["create_alert", "delete_alert", "list_alerts", "update_alert"]

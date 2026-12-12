@@ -27,7 +27,7 @@ Delivery is on when `HEIZEN_NOTIFY_URL` and `HEIZEN_NOTIFY_SECRET` are set (`sup
 
 | File | Edit |
 |---|---|
-| `superset/mcp_service/app.py` | imports `create_alert` from `superset/mcp_service/report/` (new): the tool creates an alert whose only recipient is the inbox; owners must belong to the caller's organization (`superset/heizen/orgs.py`) |
+| `superset/mcp_service/app.py` | imports the alert tools from `superset/mcp_service/report/` (new): `create_alert` (whose only recipient is the inbox), `list_alerts`, `update_alert` and `delete_alert`. All of them are limited to the caller's organization (`superset/heizen/orgs.py`): owners must belong to it, and an alert none of whose owners do is not found |
 
 `superset/heizen/orgs.py` also feeds `EXTRA_RELATED_QUERY_FILTERS["user"]` (set in the deployment's `superset_config.py`), so the owner pickers list only the caller's organization.
 
