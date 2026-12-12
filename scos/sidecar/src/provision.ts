@@ -286,6 +286,18 @@ const findUserId = async (name: string) => {
 	return found.result[0]?.id;
 };
 
+/** Turn a user off and take its roles, as when an organization is removed. */
+export const deactivateUser = (name: string): Promise<void> =>
+	serial(async () => {
+		const id = await findUserId(name);
+		if (id !== undefined) {
+			await admin("PUT", `/api/v1/security/users/${id}`, {
+				active: false,
+				roles: [],
+			});
+		}
+	});
+
 /** One Superset user per person per organization; its name is opaque, and it holds only that organization's role. */
 export const ensureUser = (
 	slug: string,

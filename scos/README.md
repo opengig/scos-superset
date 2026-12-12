@@ -61,6 +61,12 @@ sidecar app (`../../Supply-Chain-OS/applications/sidecar-apps.md`), exactly as M
 
 The workflow adds `IMAGE_PREFIX`, `IMAGE_TAG` and `SIDECAR_PORT`.
 
+### People
+
+A Superset user is made for each person per organization, named `u-<hex>`, holding only that organization's role. By default that happens when the person first opens Superset, so owner pickers list only people who have, and an alert notice cannot reach an owner who has never signed in (no address is known yet).
+
+When the installed manifest asks for `requires.members` and the admin approved it, the sidecar reads the organization's members (`heizen.members.list()`, SDK 0.10.0) and makes every user, with their address, on `installation.created` and `installation.updated`, at start, and at most every ten minutes after a sign-in. People who are gone or turned off are deactivated in the same pass, but only after a full read. Without the approval the read is refused with a 403 and nothing changes: people are made as they sign in, as before.
+
 ## Dormant: the Apps Platform deploy
 
 `heizen-app.json`, `../heizen-apps.json` and `pages/` describe the app for the Apps Platform (four services, the secrets
