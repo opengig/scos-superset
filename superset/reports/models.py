@@ -70,6 +70,7 @@ class ReportRecipientType(StrEnum):
     SLACK = "Slack"
     SLACKV2 = "SlackV2"
     WEBHOOK = "Webhook"
+    HEIZEN = "Heizen"
 
 
 class ReportState(StrEnum):

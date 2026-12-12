@@ -1,0 +1,26 @@
+{
+	"name": "superset-backend",
+	"version": "0.1.0",
+	"private": true,
+	"description": "The Superset app's sidecar: sign-in proxy, Postgres-protocol adapter over /api/sql, MCP bridge and provisioning, for every organization that installs the app",
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"dev": "tsc -p tsconfig.build.json --watch",
+		"start": "node dist/main.js",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run --passWithNoTests",
+		"test:cov": "vitest run --coverage --passWithNoTests"
+	},
+	"dependencies": {
+		"@heizen-ontology/sdk": "0.8.0",
+		"dotenv": "^16.6.1",
+		"pg": "^8.16.3"
+	},
+	"devDependencies": {
+		"@types/node": "^24.13.3",
+		"@types/pg": "^8.23.1",
+		"@vitest/coverage-v8": "^4.1.10",
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.10"
+	}
+}

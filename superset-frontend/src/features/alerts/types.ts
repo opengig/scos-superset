@@ -47,6 +47,7 @@ export enum NotificationMethodOption {
   Slack = 'Slack',
   SlackV2 = 'SlackV2',
   Webhook = 'Webhook',
+  Heizen = 'Heizen',
 }
 
 export type SelectValue = {

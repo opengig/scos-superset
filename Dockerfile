@@ -283,3 +283,20 @@ USER root
 RUN uv pip install .[duckdb]
 USER superset
 CMD ["/app/docker/entrypoints/docker-ci.sh"]
+
+######################################################################
+# Heizen image - lean + the Postgres driver, the MCP service, our
+# configuration and brand, and one entrypoint that runs every Superset
+# process. This is the last stage, so it is what an unnamed build makes.
+# Everything it copies is in scos/.
+######################################################################
+FROM lean AS heizen
+USER root
+RUN uv pip install --python /app/.venv/bin/python --no-cache psycopg2-binary "fastmcp>=3.1.0,<4.0"
+COPY scos/superset/superset_config.py /app/pythonpath/superset_config.py
+COPY scos/superset/brand/ /app/superset/static/assets/brand/
+COPY scos/superset/run.sh /app/docker/heizen/run.sh
+RUN chmod +x /app/docker/heizen/run.sh
+USER superset
+EXPOSE 8088 5008
+CMD ["/app/docker/heizen/run.sh"]

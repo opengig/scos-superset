@@ -14,12 +14,14 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-from superset.reports.models import ReportRecipients
+from superset.heizen import delivery_enabled
+from superset.reports.models import ReportRecipients, ReportRecipientType
 from superset.reports.notifications.base import BaseNotification, NotificationContent
 from superset.reports.notifications.email import EmailNotification  # noqa: F401
 from superset.reports.notifications.slack import SlackNotification  # noqa: F401
 from superset.reports.notifications.slackv2 import SlackV2Notification  # noqa: F401
 from superset.reports.notifications.webhook import WebhookNotification  # noqa: F401
+import superset.heizen.notifications  # noqa: F401  # isort: skip  (registers the Heizen inbox)
 
 
 def create_notification(
@@ -29,6 +31,11 @@ def create_notification(
     Notification polymorphic factory
     Returns the Notification class for the recipient type
     """
+    if delivery_enabled() and recipient.type != ReportRecipientType.HEIZEN:
+        # Heizen: rows created before the inbox, or by other means, are never delivered elsewhere
+        raise Exception(  # pylint: disable=broad-exception-raised
+            "Recipient type not supported"
+        )
     for plugin in BaseNotification.plugins:
         if plugin.type == recipient.type:
             return plugin(recipient, notification_content)

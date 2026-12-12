@@ -869,7 +869,13 @@ const AlertReportModal: FunctionComponent<AlertReportModalProps> = ({
     const recipients: Recipient[] = [];
 
     notificationSettings.forEach(setting => {
-      if (setting.method && setting.recipients.length) {
+      if (setting.method === NotificationMethodOption.Heizen) {
+        // The inbox has no destination: the alert's owners are told
+        recipients.push({
+          recipient_config_json: {},
+          type: setting.method,
+        });
+      } else if (setting.method && setting.recipients.length) {
         recipients.push({
           recipient_config_json: {
             target: setting.recipients,
@@ -1613,7 +1619,10 @@ const AlertReportModal: FunctionComponent<AlertReportModalProps> = ({
     let hasInfo = false;
 
     notificationSettings.forEach(setting => {
-      if (!!setting.method && setting.recipients?.length) {
+      if (
+        setting.method === NotificationMethodOption.Heizen ||
+        (!!setting.method && setting.recipients?.length)
+      ) {
         hasInfo = true;
       }
     });
@@ -1904,7 +1913,8 @@ const AlertReportModal: FunctionComponent<AlertReportModalProps> = ({
           cc: '',
           bcc: '',
           options: allowedNotificationMethods,
-          method: NotificationMethodOption.Email,
+          method:
+            allowedNotificationMethods[0] ?? NotificationMethodOption.Email,
         },
       ]);
       setNotificationAddState('active');
@@ -1937,7 +1947,10 @@ const AlertReportModal: FunctionComponent<AlertReportModalProps> = ({
             : {};
         return {
           method: setting.type,
-          recipients: config.target || setting.recipient_config_json,
+          recipients:
+            setting.type === NotificationMethodOption.Heizen
+              ? ''
+              : config.target || setting.recipient_config_json,
           options: allowedNotificationMethods,
           cc: config.ccTarget || '',
           bcc: config.bccTarget || '',

@@ -24,6 +24,7 @@ from marshmallow import EXCLUDE, fields, Schema, validate, validates, validates_
 from marshmallow.validate import Length, Range, ValidationError
 from pytz import all_timezones
 
+from superset.heizen import delivery_enabled
 from superset.reports.models import (
     ReportCreationMethod,
     ReportDataFormat,
@@ -140,6 +141,14 @@ class ReportRecipientSchema(Schema):
         ),
     )
     recipient_config_json = fields.Nested(ReportRecipientConfigJSONSchema)
+
+    @validates_schema
+    def validate_heizen_only(self, data: dict[str, Any], **kwargs: Any) -> None:
+        # Heizen: an alert is delivered to the inbox and to nothing else, whatever the API is sent
+        if delivery_enabled() and data.get("type") != ReportRecipientType.HEIZEN.value:
+            raise ValidationError(
+                {"type": ["Alerts and reports are delivered to the Heizen inbox only"]}
+            )
 
     @validates_schema
     def validate_email_recipients(self, data: dict[str, Any], **kwargs: Any) -> None:

@@ -81,7 +81,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.engine.reflection import Inspector
 from sqlalchemy.sql.type_api import Variant
 from sqlalchemy.types import TypeEngine
-from typing_extensions import TypeGuard
+from typing_extensions import NotRequired, TypeGuard
 
 from superset.constants import (
     DEFAULT_USER_AGENT,
@@ -217,6 +217,9 @@ class HeaderDataType(TypedDict):
     dashboard_id: int | None
     slack_channels: list[str] | None
     execution_id: str | None
+    # Heizen: which alert this is, and whether the notice is about a failure
+    report_schedule_id: NotRequired[int | None]
+    event: NotRequired[str | None]
 
 
 class DatasourceDict(TypedDict):

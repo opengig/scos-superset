@@ -18,6 +18,7 @@
  */
 import { SupersetTheme, css } from '@apache-superset/core/theme';
 import { ReactElement } from 'react';
+import { t } from '@apache-superset/core/translation';
 import { Tooltip } from '@superset-ui/core/components';
 import { Icons } from '@superset-ui/core/components/Icons';
 import { NotificationMethodOption } from '../types';
@@ -57,6 +58,12 @@ export default function RecipientIcon({ type }: { type: string }) {
         <Icons.ApiOutlined css={notificationStyledIcon} iconSize="l" />
       );
       recipientIconConfig.label = NotificationMethodOption.Webhook;
+      break;
+    case NotificationMethodOption.Heizen:
+      recipientIconConfig.icon = (
+        <Icons.BellOutlined css={notificationStyledIcon} iconSize="l" />
+      );
+      recipientIconConfig.label = t('Heizen inbox');
       break;
     default:
       recipientIconConfig.icon = null;

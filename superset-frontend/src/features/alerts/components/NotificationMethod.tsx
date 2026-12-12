@@ -340,13 +340,16 @@ export const NotificationMethod: FunctionComponent<NotificationMethodProps> = ({
               method === NotificationMethodOption.Slack) ||
             (isFeatureEnabled(FeatureFlag.AlertReportWebhook) &&
               method === NotificationMethodOption.Webhook) ||
+            method === NotificationMethodOption.Heizen ||
             method === NotificationMethodOption.Email,
         )
         .map(method => ({
           label:
             method === NotificationMethodOption.SlackV2
               ? NotificationMethodOption.Slack
-              : method,
+              : method === NotificationMethodOption.Heizen
+                ? t('Heizen inbox')
+                : method,
           value: method,
         })),
     [options, useSlackV1],
@@ -510,7 +513,8 @@ export const NotificationMethod: FunctionComponent<NotificationMethodProps> = ({
               </StyledInputContainer>
             </div>
           ) : null}
-          {method !== NotificationMethodOption.Webhook ? (
+          {method !== NotificationMethodOption.Webhook &&
+          method !== NotificationMethodOption.Heizen ? (
             <div className="inline-container">
               <StyledInputContainer>
                 <div className="control-label">
@@ -568,7 +572,7 @@ export const NotificationMethod: FunctionComponent<NotificationMethodProps> = ({
                 </div>
               </StyledInputContainer>
             </div>
-          ) : (
+          ) : method === NotificationMethodOption.Webhook ? (
             <div className="inline-container">
               <StyledInputContainer>
                 <div className="control-label">
@@ -587,7 +591,7 @@ export const NotificationMethod: FunctionComponent<NotificationMethodProps> = ({
                 </div>
               </StyledInputContainer>
             </div>
-          )}
+          ) : null}
           {method === NotificationMethodOption.Email && (
             <StyledInputContainer>
               {/* Render "CC" input field if ccVisible is true */}

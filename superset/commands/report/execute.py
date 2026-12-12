@@ -64,6 +64,7 @@ from superset.reports.models import (
     ReportSourceFormat,
     ReportState,
 )
+from superset.heizen import delivery_enabled
 from superset.reports.notifications import create_notification
 from superset.reports.notifications.base import NotificationContent
 from superset.reports.notifications.exceptions import (
@@ -608,6 +609,7 @@ class BaseReportState:
             "owners": self._report_schedule.owners,
             "slack_channels": slack_channels,
             "execution_id": str(self._execution_id),
+            "report_schedule_id": self._report_schedule.id,
         }
         return log_data
 
@@ -625,7 +627,9 @@ class BaseReportState:
         header_data = self._get_log_data()
         url = self._get_url(user_friendly=True)
 
-        if (
+        # The Heizen inbox carries a link and no data, so nothing is rendered or fetched.
+        attach = not delivery_enabled()
+        if attach and (
             feature_flag_manager.is_feature_enabled("ALERTS_ATTACH_REPORTS")
             or self._report_schedule.type == ReportScheduleType.REPORT
         ):
@@ -653,12 +657,16 @@ class BaseReportState:
                 )
 
         if (
-            self._report_schedule.chart
+            attach
+            and self._report_schedule.chart
             and self._report_schedule.report_format == ReportDataFormat.TEXT
         ):
             embedded_data = self._get_embedded_data()
 
-        if self._report_schedule.email_subject:
+        if not attach:
+            # The inbox names the alert itself; an email subject saved with it is not a name.
+            name = self._report_schedule.name
+        elif self._report_schedule.email_subject:
             name = self._report_schedule.email_subject
         else:
             if self._report_schedule.chart:
@@ -769,14 +777,24 @@ class BaseReportState:
             name=name, text=message, header_data=header_data, url=url
         )
 
-        # filter recipients to recipients who are also owners
-        owner_recipients = [
-            ReportRecipients(
-                type=ReportRecipientType.EMAIL,
-                recipient_config_json=json.dumps({"target": owner.email}),
-            )
-            for owner in self._report_schedule.owners
-        ]
+        if delivery_enabled():
+            # Heizen: the inbox tells the owners; there is no address to build
+            header_data["event"] = "error"
+            owner_recipients = [
+                ReportRecipients(
+                    type=ReportRecipientType.HEIZEN,
+                    recipient_config_json="{}",
+                )
+            ]
+        else:
+            # filter recipients to recipients who are also owners
+            owner_recipients = [
+                ReportRecipients(
+                    type=ReportRecipientType.EMAIL,
+                    recipient_config_json=json.dumps({"target": owner.email}),
+                )
+                for owner in self._report_schedule.owners
+            ]
 
         self._send(notification_content, owner_recipients)
 

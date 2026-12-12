@@ -1,0 +1,8 @@
+{
+	"manifest": "scos/heizen-app.json",
+	"pages": {
+		"install": "node --version",
+		"build": "node scos/scripts/build-pages.mjs",
+		"dir": "scos/pages/dist"
+	}
+}

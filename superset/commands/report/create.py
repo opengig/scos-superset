@@ -34,6 +34,7 @@ from superset.commands.report.exceptions import (
 )
 from superset.daos.database import DatabaseDAO
 from superset.daos.report import ReportScheduleDAO
+from superset.heizen import delivery_enabled
 from superset.reports.models import (
     ReportCreationMethod,
     ReportRecipientType,
@@ -71,7 +72,15 @@ class CreateReportScheduleCommand(CreateMixin, BaseReportScheduleCommand):
             ReportCreationMethod.CHARTS,
             ReportCreationMethod.DASHBOARDS,
         ):
-            if hasattr(g, "user") and g.user and g.user.email:
+            if delivery_enabled():
+                # Heizen: the owner is told in the inbox; there is no address to keep
+                self._properties["recipients"] = [
+                    {
+                        "type": ReportRecipientType.HEIZEN,
+                        "recipient_config_json": {},
+                    }
+                ]
+            elif hasattr(g, "user") and g.user and g.user.email:
                 # Override any provided recipients with current user's email
                 self._properties["recipients"] = [
                     {

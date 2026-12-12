@@ -1958,6 +1958,10 @@ ALERT_REPORTS_DEFAULT_CRON_VALUE = "0 0 * * *"  # every day
 # If set to true no notification is sent, the worker will just log a message.
 # Useful for debugging
 ALERT_REPORTS_NOTIFICATION_DRY_RUN = False
+# Heizen: where an alert's notification is posted, and the key it is signed with. With both
+# set, alerts and reports are delivered to the Heizen inbox and to nothing else.
+HEIZEN_NOTIFY_URL: str | None = None
+HEIZEN_NOTIFY_SECRET: str | None = None
 # Max tries to run queries to prevent false errors caused by transient errors
 # being returned to users. Set to a value >1 to enable retries.
 ALERT_REPORTS_QUERY_EXECUTION_MAX_TRIES = 1

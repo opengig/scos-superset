@@ -1,0 +1,482 @@
+{
+	"name": "Apache Superset",
+	"slug": "scos-superset",
+	"version": "0.1.0",
+	"description": "Charts, dashboards and SQL Lab in Apache Superset over your object types. Every query runs as the person asking, so row policies and markings apply to each viewer.",
+	"requires": {
+		"object_types": [],
+		"actions": [],
+		"choose_object_types": true,
+		"service_role": "viewer"
+	},
+	"connect": [],
+	"tools": [
+		{
+			"name": "read_guide",
+			"description": "How to use Superset from an agent: tables, chart and dashboard workflow, and what each tool takes. Read it before the first Superset tool call.",
+			"input": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			},
+			"writes": false
+		},
+		{
+			"name": "list_dashboards",
+			"description": "List dashboards with filtering and search. Returns dashboard metadata including title, slug, URL, and last modified time. Use select_columns to request additional fields.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: filters (object[]): List of filter objects (column, operator, value). Each filter is an object with 'col', 'opr', and 'value' properties. Cannot be used together with 'search'.; select_columns (string[]): List of columns to select. Defaults to common columns if not specified.; search (string): Text search string to match against dashboard fields. Cannot be used together with 'filters'.; order_column (string): Column to order results by; order_direction (string): Direction to order results ('asc' or 'desc') one of asc, desc.; page (integer): Page number for pagination (1-based); page_size (integer): Number of items per page (max 100)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_dashboard_info",
+			"description": "Get dashboard metadata by ID, UUID, or slug.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string, required): Dashboard identifier - can be numeric ID, UUID string, or slug; permalink_key (string): Optional permalink key for retrieving dashboard filter state. When a user applies filters in a dashboard, the state can be persisted in a permalink. If provided, the tool returns the filter configuration from that permalink."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "list_charts",
+			"description": "List charts with filtering and search.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: filters (object[]): List of filter objects (column, operator, value). Each filter is an object with 'col', 'opr', and 'value' properties. Cannot be used together with 'search'.; select_columns (string[]): List of columns to select. Defaults to common columns if not specified.; search (string): Text search string to match against chart fields. Cannot be used together with 'filters'.; order_column (string): Column to order results by; order_direction (string): Direction to order results ('asc' or 'desc') one of asc, desc.; page (integer): Page number for pagination (1-based); page_size (integer): Number of items per page (max 100)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_chart_info",
+			"description": "Get chart metadata by ID or UUID.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string): Chart identifier - can be numeric ID or UUID string. Optional when form_data_key is provided (for unsaved charts).; form_data_key (string): Cache key for retrieving unsaved chart state. When a user edits a chart in Explore but hasn't saved, the current state is stored with this key. If provided, the tool returns the current unsaved configuration instead of the saved version. Can be used alone (without identifier) for unsaved charts."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_chart_data",
+			"description": "Get chart data by ID or UUID.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string): Chart identifier (ID, UUID). Optional when form_data_key is provided (for unsaved charts).; form_data_key (string): Cache key for retrieving unsaved chart state. When a user edits a chart in Explore but hasn't saved, the current state is stored with this key. If provided, the tool uses this configuration to query data instead of the saved chart configuration. Can be used alone (without identifier) for unsaved charts.; limit (integer): Maximum number of data rows to return. If not specified, uses the chart's configured row limit.; extra_form_data (object): Extra form data to merge into the chart query, typically from dashboard native filters. Format: {\"filters\": [{\"col\": \"country\", \"op\": \"IN\", \"val\": [\"US\"]}]}; format (string): Data export format one of json, csv, excel."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_chart_preview",
+			"description": "Get chart preview by ID or UUID.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string): Chart identifier (ID, UUID). Optional when form_data_key is provided (for unsaved charts).; form_data_key (string): Cache key for retrieving unsaved chart state. When a user edits a chart in Explore but hasn't saved, the current state is stored with this key. If provided, the tool renders a preview using this configuration instead of the saved chart configuration. Can be used alone (without identifier) for unsaved charts.; format (string): Preview format: 'url' for explore link (default), 'ascii' for text art, 'table' for data table, 'vega_lite' for interactive JSON specification one of url, ascii, table, vega_lite.; width (integer): Preview image width in pixels (for url/base64 formats); height (integer): Preview image height in pixels (for url/base64 formats); ascii_width (integer): ASCII chart width in characters (for ascii format); ascii_height (integer): ASCII chart height in lines (for ascii format)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_chart_type_schema",
+			"description": "Get the full JSON Schema and examples for a specific chart type.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"chart_type": {
+						"type": "string",
+						"description": ""
+					},
+					"include_examples": {
+						"type": "boolean",
+						"description": ""
+					}
+				},
+				"required": [
+					"chart_type"
+				]
+			}
+		},
+		{
+			"name": "list_datasets",
+			"description": "List datasets with filtering and search.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: filters (object[]): List of filter objects (column, operator, value). Each filter is an object with 'col', 'opr', and 'value' properties. Cannot be used together with 'search'.; select_columns (string[]): List of columns to select. Defaults to common columns if not specified.; search (string): Text search string to match against dataset fields. Cannot be used together with 'filters'.; order_column (string): Column to order results by; order_direction (string): Direction to order results ('asc' or 'desc') one of asc, desc.; page (integer): Page number for pagination (1-based); page_size (integer): Number of items per page (max 100)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_dataset_info",
+			"description": "Get dataset metadata by ID or UUID.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string, required): Dataset identifier - can be numeric ID or UUID string"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "list_databases",
+			"description": "List database connections with filtering and search.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: filters (object[]): List of filter objects (column, operator, value). Each filter is an object with 'col', 'opr', and 'value' properties. Cannot be used together with 'search'.; select_columns (string[]): List of columns to select. Defaults to common columns if not specified.; search (string): Text search string to match against database fields. Cannot be used together with 'filters'.; order_column (string): Column to order results by; order_direction (string): Direction to order results ('asc' or 'desc') one of asc, desc.; page (integer): Page number for pagination (1-based); page_size (integer): Number of items per page (max 100)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_database_info",
+			"description": "Get database connection metadata by ID or UUID.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string, required): Database identifier - can be numeric ID or UUID string"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "generate_explore_link",
+			"description": "Generate explore URL for interactive visualization.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: dataset_id (integer|string, required): Dataset identifier (ID, UUID); config (object, required): Chart configuration object. MUST include 'chart_type' to select the schema. Types: 'xy' (x, y, kind: line/bar/area/scatter), 'table' (columns), 'pie' (dimension, metric), 'pivot_table' (rows, metrics), 'mixed_timeseries' (x, y, y_secondary), 'handlebars' (columns, handlebars_template), 'big_number' (metric). See chart://configs resource for full field reference and examples."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "open_sql_lab_with_context",
+			"description": "Generate SQL Lab URL with pre-populated sql and context.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: database_connection_id (integer, required): Database connection ID to use in SQL Lab; schema (string): Default schema to select in SQL Lab; dataset_in_context (string): Dataset name/table to provide as context; sql (string): SQL to pre-populate in the editor; title (string): Title for the SQL Lab tab/query"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_instance_info",
+			"description": "Get instance statistics.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "No fields; pass {}."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "get_schema",
+			"description": "Get comprehensive schema metadata for a model type.",
+			"writes": false,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: model_type (string, required): Model type to get schema for one of chart, dataset, dashboard, database."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "generate_chart",
+			"description": "Create a chart preview in Superset, optionally saving it permanently.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: dataset_id (integer|string, required): Dataset identifier (ID, UUID); config (object, required): Chart configuration object. MUST include 'chart_type' to select the schema. Types: 'xy' (x, y, kind: line/bar/area/scatter), 'table' (columns), 'pie' (dimension, metric), 'pivot_table' (rows, metrics), 'mixed_timeseries' (x, y, y_secondary), 'handlebars' (columns, handlebars_template), 'big_number' (metric). See chart://configs resource for full field reference and examples.; chart_name (string): Auto-generates if omitted; save_chart (boolean): Save permanently in Superset; generate_preview (boolean); preview_formats (string[])"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "update_chart",
+			"description": "Update existing chart with new configuration.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: identifier (integer|string, required): Chart ID or UUID; config (object): Chart configuration object. MUST include 'chart_type' to select the schema. Types: 'xy' (x, y, kind: line/bar/area/scatter), 'table' (columns), 'pie' (dimension, metric), 'pivot_table' (rows, metrics), 'mixed_timeseries' (x, y, y_secondary), 'handlebars' (columns, handlebars_template), 'big_number' (metric). See chart://configs resource for full field reference and examples. Optional; omit to only update chart_name.; chart_name (string): Auto-generates if omitted; generate_preview (boolean): When True (default), returns a preview explore URL so the user can review changes before saving. When False, persists the update immediately.; preview_formats (string[]): Extra preview formats to render after saving. Only used when generate_preview=False. When generate_preview=True, the preview is always an explore URL."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "update_chart_preview",
+			"description": "Update cached chart preview without saving.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: form_data_key (string, required): Existing form_data_key to update; dataset_id (integer|string, required): Dataset ID or UUID; config (object, required): Chart configuration object. MUST include 'chart_type' to select the schema. Types: 'xy' (x, y, kind: line/bar/area/scatter), 'table' (columns), 'pie' (dimension, metric), 'pivot_table' (rows, metrics), 'mixed_timeseries' (x, y, y_secondary), 'handlebars' (columns, handlebars_template), 'big_number' (metric). See chart://configs resource for full field reference and examples.; generate_preview (boolean); preview_formats (string[])"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "generate_dashboard",
+			"description": "Create a NEW dashboard from chart IDs.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: chart_ids (integer[], required): List of chart IDs to include in the dashboard; dashboard_title (string): Title for the new dashboard. When omitted a descriptive title is generated from the included chart names.; description (string): Description for the dashboard; published (boolean): Whether to publish the dashboard"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "add_chart_to_existing_dashboard",
+			"description": "Add chart to existing dashboard. Auto-positions in 2-column grid. Returns updated dashboard info.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: dashboard_id (integer, required): ID of the dashboard to add the chart to; chart_id (integer, required): ID of the chart to add to the dashboard; target_tab (string): Target tab name (if dashboard has tabs)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "create_virtual_dataset",
+			"description": "Save a SQL query as a virtual dataset so it can be charted.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: database_id (integer, required): ID of the database connection to use. Use list_databases to find valid IDs.; sql (string, required): SQL query to save as a virtual dataset. Can be a JOIN, CTE, aggregation, or any valid SELECT.; dataset_name (string, required): Name for the new virtual dataset.; schema (string): Schema to associate with the dataset (optional).; catalog (string): Catalog to associate with the dataset (optional).; description (string): Human-readable description of the dataset (optional)."
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "create_alert",
+			"description": "Create an alert that notifies its owners in the Heizen inbox.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: name (string, required): The alert's name; shown in the inbox.; description (string): Said in the notification body.; database_id (integer, required): The database the SQL runs on (list_databases).; sql (string, required): A query returning one row and one column; its value is compared with the threshold.; operator (string): How the value is compared with the threshold; 'not null' fires on any value. one of >, <, >=, <=, ==, !=, not null.; threshold (number): Required unless operator is 'not null'.; crontab (string, required): When it is checked, as cron (for example '0 9 * * *').; timezone (string): The cron's timezone, as an IANA name.; grace_period_minutes (integer): After it fires, the alert is quiet this long even if the condition still holds.; chart_id (integer): The chart the notification links to.; dashboard_id (integer): The dashboard the notification links to.; owner_ids (integer[]): People told when it fires, from your own organization only (the caller when left out). They are told in the Heizen inbox; there is no other destination.; active (boolean)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "save_sql_query",
+			"description": "Save a SQL query so it appears in SQL Lab's Saved Queries list.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: database_id (integer, required): Database connection ID the query runs against; label (string, required): Name for the saved query (shown in Saved Queries list); sql (string, required): SQL query text to save; schema (string): Schema the query targets; catalog (string): Catalog name (if applicable); description (string): Optional description of the query"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		},
+		{
+			"name": "execute_sql",
+			"description": "Execute SQL query against database using the unified Database.execute() API.",
+			"writes": true,
+			"input": {
+				"type": "object",
+				"properties": {
+					"request": {
+						"type": "object",
+						"description": "Fields: database_id (integer, required): Database connection ID to execute query against; sql (string, required): SQL query to execute (supports Jinja2 {{ var }} template syntax); schema (string): Schema to use for query execution; catalog (string): Catalog name for query execution; limit (integer): Maximum number of rows to return. If not specified, respects the LIMIT in your SQL query. If specified, overrides any SQL LIMIT clause.; timeout (integer): Query timeout in seconds; template_params (object): Jinja2 template parameters for SQL rendering; dry_run (boolean): Return transformed SQL without executing (for debugging)"
+					}
+				},
+				"required": [
+					"request"
+				]
+			}
+		}
+	],
+	"backend": {
+		"services": [
+			{
+				"name": "sidecar",
+				"build": "scos/sidecar",
+				"http": true,
+				"port": 3031,
+				"health": "/_hx/bridge.js",
+				"memory": "512Mi",
+				"cpu": 0.5,
+				"env": [
+					"BUILTIN_APPS_KEY",
+					"DATABASE_URL",
+					"APP_URL"
+				]
+			},
+			{
+				"name": "superset",
+				"build": ".",
+				"memory": "2Gi",
+				"cpu": 2,
+				"env": [
+					"BUILTIN_APPS_KEY",
+					"DATABASE_URL",
+					"SUPERSET_COOKIE_SECURE"
+				],
+				"dockerfile": "Dockerfile"
+			},
+			{
+				"name": "redis",
+				"image": "redis:7-alpine",
+				"memory": "256Mi",
+				"cpu": 0.25
+			},
+			{
+				"name": "postgres",
+				"image": "postgres:16-alpine",
+				"memory": "512Mi",
+				"cpu": 0.5,
+				"env": [
+					"POSTGRES_PASSWORD"
+				]
+			}
+		]
+	}
+}

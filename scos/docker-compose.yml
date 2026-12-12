@@ -1,0 +1,74 @@
+# Local run of the whole app against a platform on this machine (the data plane on :8000, the
+# console on :3000). The Apps Platform does not read this file: it builds and runs the services
+# in heizen-app.json, which are the same four.
+#
+#   cp .env.example .env
+#   docker compose up -d --build        # the first build compiles Superset's frontend: ~8 GB free memory
+#
+# The sidecar runs on the host's network so that it reaches the platform as `localhost`, the
+# address the identity tokens name as their issuer, and Superset reaches it at 172.17.0.1
+# (Docker's bridge on Linux; host.docker.internal on Docker Desktop).
+x-superset-env: &superset-env
+  BUILTIN_APPS_KEY: ${BUILTIN_APPS_KEY:-dev-only-builtin-apps-key}
+  SUPERSET_DATABASE_URL: postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres
+  SUPERSET_ADMIN_USER: sidecar
+  SUPERSET_BASE_URL: http://localhost:8088
+  SUPERSET_SIDECAR_URL: http://${SUPERSET_ADAPTER_HOST:-172.17.0.1}:3031
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  superset:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: heizen
+    image: scos-superset/superset:local
+    environment: *superset-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8088:8088"
+      - "127.0.0.1:5008:5008"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  sidecar:
+    build: ./sidecar
+    image: scos-superset/sidecar:local
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - superset
+    volumes:
+      - sidecar:/data
+    environment:
+      NODE_ENV: development
+      BUILTIN_APPS_KEY: ${BUILTIN_APPS_KEY:-dev-only-builtin-apps-key}
+      SUPERSET_URL: http://localhost:8088
+      SUPERSET_MCP_URL: http://localhost:5008
+      SUPERSET_ADAPTER_HOST: ${SUPERSET_ADAPTER_HOST:-172.17.0.1}
+      SUPERSET_STATE_FILE: /data/state.json
+      API_URL: ${API_URL:-http://localhost:8000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      HEIZEN_APP_ID: ${HEIZEN_APP_ID:-app_superset}
+      SUPERSET_APP_SLUG: ${SUPERSET_APP_SLUG:-scos-superset}
+
+volumes:
+  pg:
+  sidecar:

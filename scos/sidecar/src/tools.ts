@@ -1,0 +1,30 @@
+/** The Superset MCP tools the app offers; `application.json`'s tools are generated from the same names. */
+export const TOOLS: Record<string, { writes: boolean }> = {
+	read_guide: { writes: false },
+	list_dashboards: { writes: false },
+	get_dashboard_info: { writes: false },
+	list_charts: { writes: false },
+	get_chart_info: { writes: false },
+	get_chart_data: { writes: false },
+	get_chart_preview: { writes: false },
+	get_chart_type_schema: { writes: false },
+	list_datasets: { writes: false },
+	get_dataset_info: { writes: false },
+	list_databases: { writes: false },
+	get_database_info: { writes: false },
+	generate_explore_link: { writes: false },
+	open_sql_lab_with_context: { writes: false },
+	get_instance_info: { writes: false },
+	get_schema: { writes: false },
+	generate_chart: { writes: true },
+	update_chart: { writes: true },
+	update_chart_preview: { writes: true },
+	generate_dashboard: { writes: true },
+	add_chart_to_existing_dashboard: { writes: true },
+	create_virtual_dataset: { writes: true },
+	create_alert: { writes: true },
+	save_sql_query: { writes: true },
+	execute_sql: { writes: true },
+};
+
+export const changesData = (tool: string) => TOOLS[tool]?.writes ?? true;
