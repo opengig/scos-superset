@@ -8,7 +8,7 @@ const str = (name: string, fallback = "") => process.env[name] ?? fallback;
 const environment = str("NODE_ENV", "development");
 
 export const APP_ID = "app_superset";
-export const APP_SLUG = str("SUPERSET_APP_SLUG", "scos-superset");
+export const APP_SLUG = str("SUPERSET_APP_SLUG", "superset");
 
 const builtinAppsKey = () => {
 	const configured = str("BUILTIN_APPS_KEY");

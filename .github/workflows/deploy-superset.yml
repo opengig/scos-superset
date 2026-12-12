@@ -1,0 +1,133 @@
+name: Deploy Superset
+
+# Builds Heizen's Superset and its sidecar, pushes them to ECR and rolls the stack on the
+# Superset host. Nothing here touches the platform: the console frames SUPERSET_FRAME_URL and
+# the app host forwards the app's webhook and tools to it (see scos/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which stack to roll out
+        type: choice
+        options: [production, staging]
+        default: production
+  push:
+    branches: [heizen/6.1]
+    paths:
+      - scos/**
+      - superset/**
+      - superset-frontend/**
+      - Dockerfile
+      - .github/workflows/deploy-superset.yml
+
+concurrency:
+  group: deploy-superset-${{ inputs.target || 'production' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  REPOSITORY_PREFIX: ingestion
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, 'deploy superset')
+    runs-on:
+      - codebuild-org-gha-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - image:linux-5.0
+    timeout-minutes: 60
+    env:
+      SHA: ${{ github.sha }}
+      STACK_DIR: ${{ inputs.target == 'staging' && 'superset-staging' || 'superset' }}
+      SIDECAR_PORT: ${{ inputs.target == 'staging' && '3032' || '3031' }}
+
+    steps:
+      - name: Require the staging environment
+        if: inputs.target == 'staging' && vars.HEIZEN_STUDIO_STAGING_ENVIRONMENT == ''
+        run: |
+          echo "HEIZEN_STUDIO_STAGING_ENVIRONMENT is not set; refusing to fall back to production's environment."
+          exit 1
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Create the ECR repositories if missing
+        run: |
+          for name in superset superset-sidecar; do
+            aws ecr describe-repositories --repository-names "$REPOSITORY_PREFIX/$name" > /dev/null 2>&1 \
+              || aws ecr create-repository --repository-name "$REPOSITORY_PREFIX/$name" > /dev/null
+          done
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          DOCKER_DEFAULT_PLATFORM: linux/amd64
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build --target heizen -t "$REGISTRY/$REPOSITORY_PREFIX/superset:$SHA" .
+          docker build -t "$REGISTRY/$REPOSITORY_PREFIX/superset-sidecar:$SHA" scos/sidecar
+          docker push "$REGISTRY/$REPOSITORY_PREFIX/superset:$SHA"
+          docker push "$REGISTRY/$REPOSITORY_PREFIX/superset-sidecar:$SHA"
+
+      - name: Connect to the server
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          printf 'Host server\n  HostName %s\n  User ubuntu\n  IdentityFile ~/.ssh/deploy\n  StrictHostKeyChecking accept-new\n' "$HOST" > ~/.ssh/config
+
+      - name: Log the server into ECR
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" \
+            | ssh server "sudo su -c 'docker login --username AWS --password-stdin ${{ steps.ecr.outputs.registry }}'"
+
+      - name: Fetch environment from Heizen
+        uses: heizen-labs/load-secrets@v1
+        with:
+          project-id: ${{ vars.HEIZEN_STUDIO_PROJECT_ID }}
+          environment: ${{ inputs.target == 'staging' && vars.HEIZEN_STUDIO_STAGING_ENVIRONMENT || vars.HEIZEN_STUDIO_ENVIRONMENT }}
+          output-path: ./.env
+          api-key: ${{ secrets.HEIZEN_STUDIO_API_KEY }}
+
+      - name: Copy the compose file and environment
+        run: |
+          ssh server "mkdir -p $STACK_DIR"
+          scp scos/deploy/docker-compose.yml server:$STACK_DIR/docker-compose.yml
+          scp .env server:$STACK_DIR/.env
+
+      - name: Roll out
+        run: |
+          ssh server "sudo su -c 'cd /home/ubuntu/$STACK_DIR && bash -s'" <<'EOF'
+          set -euo pipefail
+          SHA=${{ env.SHA }}
+          REGISTRY=${{ steps.ecr.outputs.registry }}
+          SIDECAR_PORT=${{ env.SIDECAR_PORT }}
+
+          sed -i '/^IMAGE_PREFIX=/d; /^IMAGE_TAG=/d; /^SIDECAR_PORT=/d' .env
+          printf 'IMAGE_PREFIX=%s/ingestion\nIMAGE_TAG=%s\nSIDECAR_PORT=%s\n' "$REGISTRY" "$SHA" "$SIDECAR_PORT" >> .env
+
+          docker compose pull
+          docker compose up -d --remove-orphans
+
+          for _ in $(seq 60); do
+            curl -fsS localhost:$SIDECAR_PORT/_hx/bridge.js > /dev/null && break
+            sleep 5
+          done
+          curl -fsS localhost:$SIDECAR_PORT/_hx/bridge.js > /dev/null || { docker compose ps; docker compose logs --tail 100 sidecar superset; exit 1; }
+
+          docker image prune -af --filter until=168h > /dev/null
+          EOF

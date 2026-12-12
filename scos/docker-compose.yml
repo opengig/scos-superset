@@ -67,7 +67,7 @@ services:
       API_URL: ${API_URL:-http://localhost:8000}
       APP_URL: ${APP_URL:-http://localhost:3000}
       HEIZEN_APP_ID: ${HEIZEN_APP_ID:-app_superset}
-      SUPERSET_APP_SLUG: ${SUPERSET_APP_SLUG:-scos-superset}
+      SUPERSET_APP_SLUG: ${SUPERSET_APP_SLUG:-superset}
 
 volumes:
   pg:

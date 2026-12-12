@@ -1,0 +1,87 @@
+# Heizen's Superset on its own host, beside the platform (not on the Apps Platform).
+# Copied to the server by .github/workflows/deploy-superset.yml together with a .env from
+# Heizen Studio. Only the sidecar's proxy port is published: it is the one door, and the one
+# that signs people in. Superset trusts the user the proxy names, so it must never be reachable
+# from outside this compose network; do not add `ports:` to it.
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD:?set it in .env}
+      POSTGRES_DB: superset
+    volumes:
+      - superset-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: public.ecr.aws/docker/library/redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  superset:
+    image: ${IMAGE_PREFIX:?set by the deploy workflow}/superset:${IMAGE_TAG:?set by the deploy workflow}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8088/health').status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    environment:
+      BUILTIN_APPS_KEY: ${BUILTIN_APPS_KEY:?set it in .env}
+      SUPERSET_DATABASE_URL: postgresql+psycopg2://superset:${SUPERSET_DB_PASSWORD}@postgres:5432/superset
+      SUPERSET_REDIS_URL: redis://redis:6379/0
+      SUPERSET_ADMIN_USER: sidecar
+      SUPERSET_BASE_URL: ${SUPERSET_FRAME_URL:?set it in .env}
+      SUPERSET_SIDECAR_URL: http://sidecar:3031
+      SUPERSET_COOKIE_SECURE: "1"
+      SUPERSET_APP_NAME: ${SUPERSET_APP_NAME:-}
+      SUPERSET_LOGO: ${SUPERSET_LOGO:-}
+      SUPERSET_FAVICON: ${SUPERSET_FAVICON:-}
+      SUPERSET_ORG_THEMES: ${SUPERSET_ORG_THEMES:-}
+
+  sidecar:
+    image: ${IMAGE_PREFIX:?set by the deploy workflow}/superset-sidecar:${IMAGE_TAG:?set by the deploy workflow}
+    restart: unless-stopped
+    depends_on:
+      superset:
+        condition: service_healthy
+    ports:
+      - "${SIDECAR_PORT:-3031}:3031"
+    volumes:
+      - superset-sidecar-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3031/_hx/bridge.js').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      NODE_ENV: production
+      SUPERSET_PORT: "3031"
+      SUPERSET_ADAPTER_PORT: "5452"
+      SUPERSET_ADAPTER_HOST: sidecar
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_MCP_URL: http://superset:5008
+      SUPERSET_STATE_FILE: /data/state.json
+      API_URL: ${API_URL:?set it in .env}
+      APP_URL: ${APP_URL:?set it in .env}
+      BUILTIN_APPS_KEY: ${BUILTIN_APPS_KEY:?set it in .env}
+
+volumes:
+  superset-pg:
+  superset-sidecar-data:
