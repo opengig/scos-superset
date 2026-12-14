@@ -24,6 +24,7 @@ vi.mock("../src/platform", () => ({
 		forget: () => undefined,
 	},
 }));
+vi.mock("../src/members", () => ({ syncMembersSoon: () => undefined }));
 vi.mock("../src/provision", () => ({
 	ensureOrg: async () => ({ ready: true, databaseId: 4 }),
 	ensureUser: async () => `u-${"c".repeat(32)}`,

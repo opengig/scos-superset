@@ -8,6 +8,7 @@ import { GUIDE } from "./guide";
 import { hold, keyOf, live, type Person } from "./people";
 import { backend } from "./platform";
 import { alertNotify } from "./reports";
+import { syncMembersSoon } from "./members";
 import { ensureOrg, ensureUser, removeOrg } from "./provision";
 import { emails } from "./state";
 import { TOOLS, changesData } from "./tools";
@@ -139,6 +140,7 @@ async function handshake(
 		);
 		await person.acting.objectTypes.list();
 		await ensureOrg(claims.org, claims.installation, claims.org);
+		syncMembersSoon(claims.org);
 		const key = keyOf(claims.org, claims.sub);
 		if (claims.email) emails.set(key, claims.email);
 		const existing = sessions.get(cookieOf(request) ?? "");
@@ -182,7 +184,10 @@ async function webhook(
 		) {
 			const info = delivery.data;
 			if (info.disabled) await removeOrg(info.org.slug);
-			else await ensureOrg(info.org.slug, info.installation_id, info.org.name);
+			else {
+				await ensureOrg(info.org.slug, info.installation_id, info.org.name);
+				syncMembersSoon(info.org.slug, true);
+			}
 		} else if (delivery.event === "installation.removed") {
 			await removeOrg(delivery.data.org.slug);
 			backend.forget(delivery.installation);
