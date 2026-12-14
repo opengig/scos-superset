@@ -21,6 +21,7 @@ interface Deps {
 	ensureUser: typeof ensureUser;
 	deactivateUser: typeof deactivateUser;
 	setEmail: (key: string, email: string) => void;
+	removeEmail: (key: string) => void;
 	knownUsers: (slug: string) => { name: string; sub: string }[];
 }
 
@@ -32,6 +33,7 @@ const defaults: Deps = {
 	ensureUser,
 	deactivateUser,
 	setEmail: (key, email) => emails.set(key, email),
+	removeEmail: (key) => emails.remove(key),
 	knownUsers: (slug) =>
 		users
 			.of(slug)
@@ -52,26 +54,16 @@ export async function syncMembers(
 	source: MemberSource,
 	deps: Deps = defaults,
 ): Promise<{ made: number; turnedOff: number } | null> {
-	const active = new Set<string>();
-	let made = 0;
+	// Read the whole roster before changing anything, so a refusal or a failure on a later
+	// page leaves Superset exactly as it was.
+	const roster: Member[] = [];
 	let offset = 0;
 	let total = 0;
 	try {
 		do {
 			const page = await source.list({ limit: PAGE, offset });
 			total = page.total;
-			for (const member of page.members) {
-				if (member.disabled) continue;
-				active.add(member.id);
-				await deps.ensureUser(
-					slug,
-					member.id,
-					member.name || member.email,
-					member.role,
-				);
-				deps.setEmail(`${slug}:${member.id}`, member.email);
-				made++;
-			}
+			roster.push(...page.members);
 			offset += PAGE;
 			if (page.members.length === 0) break;
 		} while (offset < Math.min(total, MAX_MEMBERS));
@@ -79,11 +71,27 @@ export async function syncMembers(
 		if ((error as { status?: number }).status === 403) return null;
 		throw error;
 	}
+	const active = new Set<string>();
+	let made = 0;
+	for (const member of roster) {
+		if (member.disabled) continue;
+		active.add(member.id);
+		await deps.ensureUser(
+			slug,
+			member.id,
+			member.name || member.email,
+			member.role,
+		);
+		deps.setEmail(`${slug}:${member.id}`, member.email);
+		made++;
+	}
 	let turnedOff = 0;
 	if (total <= MAX_MEMBERS) {
 		for (const known of deps.knownUsers(slug)) {
 			if (active.has(known.sub)) continue;
 			await deps.deactivateUser(known.name);
+			// An alert must not keep going to someone who has left or been turned off.
+			deps.removeEmail(`${slug}:${known.sub}`);
 			turnedOff++;
 		}
 	}
@@ -93,11 +101,17 @@ export async function syncMembers(
 const EVERY = 10 * 60_000;
 const lastRun = new Map<string, number>();
 const running = new Set<string>();
+/** A forced sync asked for while one was running: the run in flight may have read the old roster. */
+const again = new Set<string>();
 
 /** In the background, and at most every ten minutes for an organization. */
 export function syncMembersSoon(slug: string, force = false) {
 	const org = orgs.get(slug);
-	if (!org || running.has(slug)) return;
+	if (!org) return;
+	if (running.has(slug)) {
+		if (force) again.add(slug);
+		return;
+	}
 	if (!force && Date.now() - (lastRun.get(slug) ?? 0) < EVERY) return;
 	running.add(slug);
 	lastRun.set(slug, Date.now());
@@ -106,5 +120,8 @@ export function syncMembersSoon(slug: string, force = false) {
 			lastRun.delete(slug);
 			console.error(`members of ${slug} not synced`, error);
 		})
-		.finally(() => running.delete(slug));
+		.finally(() => {
+			running.delete(slug);
+			if (again.delete(slug)) syncMembersSoon(slug, true);
+		});
 }

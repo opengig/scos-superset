@@ -118,6 +118,11 @@ export const emails = {
 		current.emails[key] = email;
 		persist();
 	},
+	remove(key: string) {
+		if (!(key in current.emails)) return;
+		delete current.emails[key];
+		persist();
+	},
 	removeOrg(slug: string) {
 		for (const key of Object.keys(current.emails))
 			if (key.startsWith(`${slug}:`)) delete current.emails[key];
